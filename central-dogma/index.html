@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Dogma · Physicsy</title>
+  <meta name="description" content="A DNA helix you can turn, then replication, transcription, and translation one frame at a time.">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <p class="sr-only" id="keys">Use the module tabs to move between the helix, replication, transcription, and translation. Left and right arrows change frames. Space plays or pauses.</p>
+  <header class="top">
+    <a class="home" href="https://www.physicsy.com/">Physicsy</a>
+    <h1>Central Dogma</h1>
+    <p class="gene">One gene in every module: 5′-ATG CCA TTT GGT TAA-3′. It codes for Met–Pro–Phe–Gly, then stop.</p>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Modules">
+      <button type="button" role="tab" data-module="dna" aria-selected="true">DNA model</button>
+      <button type="button" role="tab" data-module="replication" aria-selected="false" tabindex="-1">Replication</button>
+      <button type="button" role="tab" data-module="transcription" aria-selected="false" tabindex="-1">Transcription</button>
+      <button type="button" role="tab" data-module="translation" aria-selected="false" tabindex="-1">Translation</button>
+    </nav>
+  </header>
+
+  <div class="stage">
+    <div class="viewport">
+      <h2 id="frame-title">B-form DNA</h2>
+      <div class="view" id="view-3d"></div>
+      <div class="view" id="view-2d" hidden>
+        <svg id="diagram" viewBox="0 0 1100 640" role="group" aria-labelledby="frame-title"></svg>
+      </div>
+    </div>
+    <aside id="define" aria-live="polite">
+      <h2 id="define-term">Definitions</h2>
+      <p id="define-body">Tap or click any label. The definition stays here until you choose another.</p>
+    </aside>
+  </div>
+
+  <p id="notice" aria-live="polite"></p>
+
+  <div class="transport" id="transport-3d">
+    <button type="button" id="reset-view">Reset</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="view-side">Side</button>
+    <button type="button" id="view-end">End-on</button>
+    <label class="slider-label" for="morph">Ladder to helix
+      <input id="morph" type="range" min="0" max="100" value="100">
+    </label>
+  </div>
+
+  <div class="transport" id="transport-2d" hidden>
+    <button type="button" id="reset">Reset</button>
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <label class="slider-label" for="frame-slider">Frame
+      <input id="frame-slider" type="range" min="0" max="1" value="0">
+    </label>
+    <span id="frame-count">1 / 1</span>
+    <button type="button" id="next">Next</button>
+    <div class="speeds" role="group" aria-label="Playback speed">
+      <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+      <button type="button" data-speed="1" aria-pressed="true">1×</button>
+      <button type="button" data-speed="2" aria-pressed="false">2×</button>
+    </div>
+  </div>
+
+  <pre id="selftest-out"></pre>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

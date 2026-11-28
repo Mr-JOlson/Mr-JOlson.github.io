@@ -285,6 +285,9 @@ body[data-section="planetology"] .site-header::after {
 .site-nav a[data-tone="planets"] .nav-dot {
   background: linear-gradient(135deg, var(--clay), var(--indigo));
 }
+.site-nav a[data-tone="dna"] .nav-dot {
+  background: linear-gradient(135deg, var(--verdigris), var(--ochre));
+}
 .site-nav a[data-tone="home"] .nav-dot {
   background: linear-gradient(135deg, var(--verdigris), var(--indigo));
 }
@@ -469,6 +472,11 @@ a.card:hover .card__title {
 .card[data-tone="planets"] {
   --tone: var(--indigo);
   --wash: var(--verdigris-wash);
+}
+
+.card[data-tone="dna"] {
+  --tone: var(--verdigris);
+  --wash: var(--ochre-wash);
 }
 
 .card__index {

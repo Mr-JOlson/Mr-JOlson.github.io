@@ -15,6 +15,7 @@ Move the site away from Gulf Breeze High School course materials. Academic pages
 | Writing Projects | `/writing/` | Longer pieces, satire, book-related drafts. |
 | Ideas and Reflections about Science and Philosophy | `/ideas-and-reflections/` | Combined scientific and philosophical notes. Shorter or medium pieces on physics, astronomy, systems, mind, education, and first principles. |
 | Planetology | `/planetology/` | One timeline for five world pairs. Same four questions on every page. Personal project, not a course page. |
+| Central Dogma | `/central-dogma/` | Interactive model of one gene through a helix, replication, transcription, and translation. Static page, not a course page. Do not restore `/biology/` around it. |
 
 Blog posts remain in `_posts/` with ordinary Jekyll front matter. Category or tag pages can surface the ideas and reflections if a single index is preferred later.
 

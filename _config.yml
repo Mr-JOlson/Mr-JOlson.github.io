@@ -36,6 +36,10 @@ navigation:
     link: /planetology/
     tone: planets
     title: Five pairs of worlds, four questions, one timeline
+  - name: Central Dogma
+    link: /central-dogma/
+    tone: dna
+    title: Turn a DNA helix, then step through replication, transcription, and translation
 
 markdown: kramdown
 highlighter: rouge

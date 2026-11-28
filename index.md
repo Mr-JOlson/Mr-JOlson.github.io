@@ -1,12 +1,12 @@
 ---
 layout: default
-description: Personal site of Jason Olson. The public record of Minerva, an SI student growing into a robotic body, plus games and writing on science and philosophy.
+description: Personal site of Jason Olson. The public record of Minerva, an SI student growing into a robotic body, plus games, a DNA model, and writing on science and philosophy.
 ---
 
 <div class="home-lead">
   <p class="kicker">Jason Olson</p>
   <h1>A record of ongoing experiments.</h1>
-  <p class="lede">Physicsy is the public notebook for Minerva, a synthetic-intelligence student growing into a robotic body, built with students. The same shelf holds games, longer writing, and notes on science and philosophy.</p>
+  <p class="lede">Physicsy is the public notebook for Minerva, a synthetic-intelligence student growing into a robotic body, built with students. The same shelf holds games, a frame-by-frame model of the central dogma, longer writing, and notes on science and philosophy.</p>
 </div>
 
 <section class="card-grid" aria-label="Sections">
@@ -34,6 +34,11 @@ description: Personal site of Jason Olson. The public record of Minerva, an SI s
     <p class="card__index">Worlds</p>
     <h2 class="card__title">Planetology</h2>
     <p class="card__text">Five pairs of worlds, one timeline. Formation, collisions, atmospheres, and what the Sun does next.</p>
+  </a>
+  <a class="card card--wide" data-tone="dna" href="{{ '/central-dogma/' | relative_url }}">
+    <p class="card__index">Model</p>
+    <h2 class="card__title">Central Dogma</h2>
+    <p class="card__text">Turn a DNA helix, then step through replication, transcription, and translation one frame at a time.</p>
   </a>
 </section>
 

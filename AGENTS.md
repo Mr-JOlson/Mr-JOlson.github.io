@@ -30,6 +30,7 @@
 - Writing Projects (`/writing/`): Longer pieces, satire, book-related drafts.
 - Ideas and Reflections about Science and Philosophy (`/ideas-and-reflections/`): Scientific and philosophical notes.
 - Planetology (`/planetology/`): Five pair pages and an index. Same four questions on every page. Credit the pair on the page. Do not frame it as a course, class, or school portal.
+- Central Dogma (`/central-dogma/`): Interactive model of one gene: a 3D helix, then replication, transcription, and translation one frame at a time. The page is static HTML with no front matter, so Jekyll copies it as-is and does not wrap it in the site layout. It is a personal exhibit. Do not turn it back into `/biology/` or add course, class, or student/parent framing. The app keeps its own instructional voice and base colors. The site card and nav stay on the muted palette.
 
 ## Theme
 - Custom layouts in `_layouts/` and styles in `assets/css/style.scss`. Do not restore `remote_theme` or the Minimal theme.
