@@ -151,7 +151,7 @@ function hbondMarks(parent, x, y1, y2, bonds) {
   }
 }
 
-function enzyme(parent, x, y, w, h, fill, label, defId, openDef, labelDy) {
+function enzyme(parent, x, y, w, h, fill, label, defId, openDef, labelDy, labelDx) {
   add(parent, "rect", {
     x: x - w / 2,
     y: y - h / 2,
@@ -163,7 +163,7 @@ function enzyme(parent, x, y, w, h, fill, label, defId, openDef, labelDy) {
     "stroke-width": 1.5,
     opacity: fill === "#fff" ? 1 : 0.94,
   });
-  tag(parent, x, y + (labelDy == null ? h / 2 + 18 : labelDy), label, defId, openDef);
+  tag(parent, x + (labelDx || 0), y + (labelDy == null ? h / 2 + 18 : labelDy), label, defId, openDef);
 }
 
 function arrowHead(parent, x, y, dir, color) {
@@ -259,7 +259,8 @@ function drawReplication(svg, frame, openDef) {
     const right = lanesFor(opennessAt(Math.min(boundary, CODING.length - 1)));
     const x = fork >= CODING.length ? gx(CODING.length - 1) + 36 : (gx(boundary - 1) + gx(Math.min(boundary, CODING.length - 1))) / 2;
     const y = (left.top + left.bot + right.top + right.bot) / 4;
-    enzyme(svg, x, y, 74, 86, COLOR.helicase, "helicase", "helicase", openDef);
+    // Label sits in the open fork, left of the enzyme. Below the box it covered the next base.
+    enzyme(svg, x, y, 74, 86, COLOR.helicase, "helicase", "helicase", openDef, 0, -86);
     if (frame.focus === "helicase") halo(svg, x, y - 10, 120, 130);
   }
 
@@ -309,7 +310,8 @@ function drawNewStrand(svg, frame, lanesFor, opennessAt, openDef) {
     endMark(svg, gx(0) - 48, y - 26, "5′", "five-prime", openDef);
     arrowHead(svg, gx(lead.to - 1) + 28, y - 26, "right", COLOR.dnaPol);
     if (lead.pol) {
-      enzyme(svg, gx(lead.to - 1), y - 78, 92, 36, COLOR.dnaPol, "DNA polymerase", "dna-polymerase", openDef);
+      // Above the new strand, clear of the parent bases. The label sits on top of the box.
+      enzyme(svg, gx(lead.to - 1), y - 92, 92, 36, COLOR.dnaPol, "DNA polymerase", "dna-polymerase", openDef, -(36 / 2 + 18));
     }
     if (frame.focus === "leading") {
       halo(svg, (gx(0) + gx(lead.to - 1)) / 2, y - 30, SLOT * lead.to + 20, 80);
@@ -342,7 +344,8 @@ function drawNewStrand(svg, frame, lanesFor, opennessAt, openDef) {
       const letter = i >= primerStart && frag.primerLen ? (dnaLetter === "T" ? "U" : dnaLetter) : dnaLetter;
       baseBody(svg, gx(i), yLag + 26, letter);
     }
-    endMark(svg, gx(frag.five) + 34, yLag + 26, "5′", "five-prime", openDef);
+    // Above the 5′ base. yLag - 14 sat on the helicase label when the primer is still at the fork.
+    endMark(svg, gx(frag.five), yLag - 6, "5′", "five-prime", openDef);
     arrowHead(svg, gx(frag.three) - 24, yLag + 26, "left", COLOR.dnaPol);
     if (frag.pol) {
       enzyme(svg, gx(frag.three), yLag + 78, 92, 36, COLOR.dnaPol, "DNA polymerase", "dna-polymerase", openDef);
@@ -362,8 +365,8 @@ function drawNewStrand(svg, frame, lanesFor, opennessAt, openDef) {
   if (frame.focus === "primer") {
     for (const frag of fragments) {
       if (frag.primerLen) {
-        // Below the primer. The 5' end sits next to the fork, where the helicase label is.
-        tag(svg, gx((frag.three + frag.five) / 2), yLag + 68, "RNA primer", "primer", openDef);
+        // Left of the primer, above its bases, clear of the fork and the template letters.
+        tag(svg, gx(frag.three) - 48, yLag - 14, "RNA primer", "primer", openDef);
       }
     }
   }
@@ -575,15 +578,17 @@ function drawTranscriptProduct(svg, openDef) {
   tag(svg, gx(7), 530, "DNA gene, unchanged", "coding-strand", openDef);
 
   const y = 168;
-  backbone(svg, gx(0), gx(CODING.length - 1), y, COLOR.U);
-  for (let i = 0; i < CODING.length; i++) {
-    baseBody(svg, gx(i), y - 26, CODING[i] === "T" ? "U" : CODING[i]);
+  const mrnaEnd = TX_LENGTH - 1;
+  backbone(svg, gx(0), gx(mrnaEnd), y, COLOR.U);
+  for (let i = 0; i < TX_LENGTH; i++) {
+    baseBody(svg, gx(i), y - 26, rnaLetter(i));
   }
   endMark(svg, gx(0) - 44, y - 26, "5′", "five-prime", openDef);
-  endMark(svg, gx(CODING.length - 1) + 44, y - 26, "3′", "three-prime", openDef);
+  endMark(svg, gx(mrnaEnd) + 44, y - 26, "3′", "three-prime", openDef);
   tag(svg, gx(7), y + 28, "mRNA", "mrna", openDef);
   tag(svg, gx(2), y - 62, "ribose backbone", "ribose", openDef);
-  halo(svg, gx(7), y - 10, SLOT * CODING.length + 40, 120);
+  tag(svg, (gx(CODING.length) + gx(mrnaEnd)) / 2, y - 68, "ignored after UAA", "stop-codon", openDef);
+  halo(svg, (gx(0) + gx(mrnaEnd)) / 2, y - 10, SLOT * TX_LENGTH + 40, 120);
 }
 
 function codonX(index) {

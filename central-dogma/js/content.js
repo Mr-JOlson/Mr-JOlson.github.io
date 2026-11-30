@@ -71,7 +71,7 @@ export const DEFINITIONS = {
   "template-strand": "The template strand is the DNA strand RNA polymerase reads, 3′ → 5′. The RNA is complementary to this strand.",
   "coding-strand": "The coding strand is not the strand being read. Its sequence matches the RNA, with T where the RNA has U.",
   terminator: "A terminator is a DNA sequence past the end of the coding sequence. It tells RNA polymerase to stop and release the transcript. It is not the stop codon. TAA is copied into the mRNA as UAA, and that codon tells the ribosome to stop later.",
-  mrna: "Messenger RNA carries the gene’s sequence from DNA to the ribosome. This gene’s mRNA is 5′-AUG CCA UUU GGU UAA-3′.",
+  mrna: "Messenger RNA carries the gene’s sequence from DNA to the ribosome. This transcript is 5′-AUG CCA UUU GGU UAA GCG-3′. The ribosome reads AUG, CCA, UUU, GGU, and UAA, and ignores everything after UAA.",
   codon: "A codon is three mRNA nucleotides read as one unit. This gene’s codons are AUG, CCA, UUU, GGU, and the stop codon UAA.",
   anticodon: "The anticodon is three tRNA nucleotides that pair with a codon. The pairing is antiparallel, so the anticodon written 5′ → 3′ looks reversed under the codon.",
   trna: "Transfer RNA carries one amino acid and an anticodon. If the anticodon matches the codon, that amino acid is added.",
@@ -231,7 +231,7 @@ export const transcription = [
     notice: "RNA is built 5′ → 3′. Where the template has A, the RNA receives U, not T. The first three letters are A, U, G.",
     focus: "rna",
     pol: 2,
-    bubble: [1, 3],
+    bubble: [0, 3],
     rna: 3,
   },
   {
@@ -260,28 +260,28 @@ export const transcription = [
   },
   {
     title: "The terminator",
-    notice: "A terminator sequence, past the end of the coding sequence, tells RNA polymerase to stop. It is not the same as the stop codon. TAA is copied into the mRNA as UAA, and it tells the ribosome to stop later.",
+    notice: "A terminator sequence, past the end of the coding sequence, tells RNA polymerase to stop. It is not the same as the stop codon. The polymerase copies it too, so the mRNA is 5′-AUG CCA UUU GGU UAA GCG-3′. UAA tells the ribosome to stop later. The ribosome ignores everything after UAA.",
     focus: "terminator",
     pol: 16,
     bubble: [12, 17],
-    rna: 15,
+    rna: 18,
   },
   {
     title: "The transcript is released",
-    notice: "The RNA leaves the polymerase, and the polymerase leaves the DNA. The helix is closed again.",
+    notice: "The RNA leaves the polymerase, and the polymerase leaves the DNA. The helix is closed again. The transcript runs through the terminator. The ribosome ignores everything after UAA.",
     focus: "release",
     pol: null,
     bubble: null,
-    rna: 15,
+    rna: 18,
     released: true,
   },
   {
     title: "The gene is still there",
-    notice: "The DNA gene is unchanged and can be transcribed again. The mRNA is the copy. Its codons are AUG, CCA, UUU, GGU, and UAA.",
+    notice: "The DNA gene is unchanged and can be transcribed again. The mRNA is 5′-AUG CCA UUU GGU UAA GCG-3′. The ribosome reads AUG, CCA, UUU, GGU, and UAA, and ignores everything after UAA.",
     focus: "product",
     pol: null,
     bubble: null,
-    rna: 15,
+    rna: 18,
     released: true,
     product: true,
   },
@@ -515,7 +515,7 @@ export function audit() {
   const dnaLength = CODING.length + DOWNSTREAM.length;
   for (const frame of transcription) {
     if (!frame.title || !frame.notice) errors.push("transcription frame text");
-    if (frame.rna < 0 || frame.rna > CODING.length) errors.push("rna length " + frame.title);
+    if (frame.rna < 0 || frame.rna > dnaLength) errors.push("rna length " + frame.title);
     if (typeof frame.pol === "number" && (frame.pol < 0 || frame.pol >= dnaLength)) {
       errors.push("pol index " + frame.title);
     }
