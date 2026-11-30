@@ -553,11 +553,14 @@ function drawTranscription(svg, frame, openDef) {
   }
   if (frame.focus === "terminator") {
     const termMid = (gx(CODING.length) + gx(TX_LENGTH - 1)) / 2;
+    // Wide enough that the polymerase label sits inside the outline, not on it.
+    const haloLeft = gx(CODING.length) - 24;
+    const haloRight = (typeof frame.pol === "number" ? gx(frame.pol) : termMid) + 86;
     halo(
       svg,
-      termMid,
+      (haloLeft + haloRight) / 2,
       (lane(CODING.length).codingY + lane(CODING.length).templateY) / 2,
-      SLOT * DOWNSTREAM.length + 28,
+      haloRight - haloLeft,
       300
     );
     tag(svg, termMid, lane(CODING.length).codingY - 48, "terminator", "terminator", openDef);
@@ -586,12 +589,12 @@ function drawTranscriptProduct(svg, openDef) {
     baseBody(svg, gx(i), y - 26, rnaLetter(i));
   }
   endMark(svg, gx(0) - 44, y - 26, "5′", "five-prime", openDef);
-  endMark(svg, gx(mrnaEnd) + 44, y - 26, "3′", "three-prime", openDef);
+  endMark(svg, gx(mrnaEnd) + 52, y - 26, "3′", "three-prime", openDef);
   tag(svg, gx(7), y + 56, "mRNA", "mrna", openDef);
   tag(svg, gx(2), y - 90, "ribose backbone", "ribose", openDef);
   tag(svg, (gx(CODING.length) + gx(mrnaEnd)) / 2, y - 90, "ignored after UAA", "stop-codon", openDef);
   // Around the strand and its end marks, outside the three labels.
-  halo(svg, 644, 152, 1112, 88);
+  halo(svg, 650, 152, 1124, 88);
 }
 
 function codonX(index) {
@@ -632,16 +635,32 @@ function drawTranslation(svg, frame, openDef) {
     });
   });
   tag(svg, (tailX0 + tailEnd) / 2, 508, "not read", "mrna", openDef);
-  tag(svg, 78, 400, "mRNA", "mrna", openDef);
+  // Left of the ribosome. At x=78 the label sat on the large subunit's left edge.
+  tag(svg, 28, 400, "mRNA", "mrna", openDef);
 
   if (frame.subunit === "small" || frame.subunit === "both" || frame.subunit === "apart") {
-    const x = frame.subunit === "apart" ? 280 : codonX(frame.pIndex ?? 0);
+    let barX = 280 - 70;
+    let barW = 250;
+    let labelX = 280 + 55;
+    if (frame.subunit === "both") {
+      const p = frame.pIndex ?? 0;
+      // Same span as the large subunit, so the bar reaches the E site when there is one.
+      barX = codonX(Math.max(0, p - (frame.eTrna ? 1 : 0))) - 80;
+      const barRight = codonX(p + 1) + 62;
+      barW = barRight - barX;
+      labelX = barX + barW / 2;
+    } else if (frame.subunit === "small") {
+      const x = codonX(frame.pIndex ?? 0);
+      barX = x - 70;
+      barW = 250;
+      labelX = x + 55;
+    }
     add(svg, "rect", {
-      x: x - 70, y: 528, width: 250, height: 44, rx: 22,
+      x: barX, y: 528, width: barW, height: 44, rx: 22,
       fill: COLOR.ribosome, opacity: 0.9,
     });
-    tag(svg, x + 55, 550, "small subunit", "small-subunit", openDef);
-    if (frame.focus === "small") halo(svg, x + 40, 490, 280, 120);
+    tag(svg, labelX, 550, "small subunit", "small-subunit", openDef);
+    if (frame.focus === "small") halo(svg, codonX(frame.pIndex ?? 0) + 40, 490, 280, 120);
   }
 
   if (frame.subunit === "both") {
@@ -693,7 +712,7 @@ function drawRibosome(svg, frame, openDef) {
     // Above the ribosome, clear of the chain label that sits over the tRNA.
     tag(svg, codonX(site.index), 146, site.id + " site", site.def, openDef);
   }
-  if (frame.focus === "sites") halo(svg, (left + right) / 2, 300, right - left + 20, 300);
+  if (frame.focus === "sites") halo(svg, (left + right) / 2, 309, right - left + 20, 282);
 
   if (frame.chain && frame.chainOn === "P") {
     drawTrna(svg, codonX(p), frame.chain[frame.chain.length - 1], CODONS[p].pair, false, openDef);
