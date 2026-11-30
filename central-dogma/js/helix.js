@@ -12,6 +12,10 @@ export const MINOR_ARC = (127 * Math.PI) / 180;
 // ATG CCA TTT GGT TAA → Met–Pro–Phe–Gly, then stop.
 export const CODING = "ATGCCATTTGGTTAA";
 
+// DNA past the coding sequence, drawn in transcription only.
+// This is the terminator. It is not part of the gene and not the stop codon.
+export const DOWNSTREAM = "GCG";
+
 const COMPLEMENT = { A: "T", T: "A", G: "C", C: "G" };
 
 export function complement(base) {

@@ -1,7 +1,7 @@
 // Frame-by-frame pictures for replication, transcription, and translation.
 // The same 15-base gene is drawn left to right in every module.
 
-import { CODING, hBonds, templateLeftToRight } from "./helix.js";
+import { CODING, DOWNSTREAM, complement, hBonds, templateLeftToRight } from "./helix.js";
 import { BASE_DEF, COLOR, CODONS, aminoDef } from "./content.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -151,7 +151,7 @@ function hbondMarks(parent, x, y1, y2, bonds) {
   }
 }
 
-function enzyme(parent, x, y, w, h, fill, label, defId, openDef) {
+function enzyme(parent, x, y, w, h, fill, label, defId, openDef, labelDy) {
   add(parent, "rect", {
     x: x - w / 2,
     y: y - h / 2,
@@ -163,7 +163,7 @@ function enzyme(parent, x, y, w, h, fill, label, defId, openDef) {
     "stroke-width": 1.5,
     opacity: fill === "#fff" ? 1 : 0.94,
   });
-  tag(parent, x, y + h / 2 + 18, label, defId, openDef);
+  tag(parent, x, y + (labelDy == null ? h / 2 + 18 : labelDy), label, defId, openDef);
 }
 
 function arrowHead(parent, x, y, dir, color) {
@@ -179,6 +179,15 @@ function arrowHead(parent, x, y, dir, color) {
 }
 
 const TEMPLATE = templateLeftToRight();
+const TX_LENGTH = CODING.length + DOWNSTREAM.length;
+
+function dnaCoding(index) {
+  return index < CODING.length ? CODING[index] : DOWNSTREAM[index - CODING.length];
+}
+
+function dnaTemplate(index) {
+  return complement(dnaCoding(index));
+}
 
 function drawReplication(svg, frame, openDef) {
   if (frame.product) {
@@ -268,7 +277,9 @@ function drawReplication(svg, frame, openDef) {
 
   if (frame.primase) {
     const at = Math.max(0, Math.min(fork, CODING.length) - 1);
-    enzyme(svg, gx(at) - 10, lanesFor(opennessAt(at)).top - 62, 70, 32, "#fff", "primase", "primase", openDef);
+    const lanes = lanesFor(opennessAt(at));
+    // Primase lays primers on the lagging-strand template, the bottom strand.
+    enzyme(svg, gx(at) - 10, lanes.bot + 62, 70, 32, "#fff", "primase", "primase", openDef);
   }
 
   if (frame.ligase) {
@@ -351,7 +362,8 @@ function drawNewStrand(svg, frame, lanesFor, opennessAt, openDef) {
   if (frame.focus === "primer") {
     for (const frag of fragments) {
       if (frag.primerLen) {
-        tag(svg, gx(frag.five), yLag - 22, "RNA primer", "primer", openDef);
+        // Below the primer. The 5' end sits next to the fork, where the helicase label is.
+        tag(svg, gx((frag.three + frag.five) / 2), yLag + 68, "RNA primer", "primer", openDef);
       }
     }
   }
@@ -394,6 +406,75 @@ function transcriptionLanes(openAt) {
   };
 }
 
+function rnaLetter(index) {
+  const dna = dnaCoding(index);
+  return dna === "T" ? "U" : dna;
+}
+
+// Inside the bubble the RNA sits on the template. Upstream of the bubble, and after
+// release, the 5' end runs above the coding strand. It is not paired with that strand.
+const RNA_TAIL_Y = 136;
+const RNA_HYBRID_GAP = 52;
+
+function drawTranscriptRna(svg, frame, lane, openDef) {
+  const n = frame.rna;
+  if (n <= 0) return;
+  const bubble = frame.bubble;
+  const positions = [];
+  for (let i = 0; i < n; i++) {
+    const inBubble = Boolean(bubble) && i >= bubble[0] && i <= bubble[1];
+    if (inBubble) {
+      const templateY = lane(i).templateY;
+      positions.push({ x: gx(i), y: templateY - RNA_HYBRID_GAP, paired: true, templateY });
+    } else {
+      positions.push({ x: gx(i), y: RNA_TAIL_Y, paired: false });
+    }
+  }
+
+  for (let i = 1; i < n; i++) {
+    const a = positions[i - 1];
+    const b = positions[i];
+    const y1 = a.y - 18;
+    const y2 = b.y - 18;
+    // White understroke so the tail reads as passing in front of the DNA backbone.
+    add(svg, "line", {
+      x1: a.x, y1, x2: b.x, y2,
+      stroke: "#fff",
+      "stroke-width": 14,
+      "stroke-linecap": "round",
+    });
+    segment(svg, a.x, y1, b.x, y2, COLOR.U);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const p = positions[i];
+    baseBody(svg, p.x, p.y, rnaLetter(i));
+    if (p.paired) hbondMarks(svg, p.x, p.y, p.templateY, hBonds(dnaCoding(i)));
+  }
+
+  const first = positions[0];
+  const last = positions[n - 1];
+  endMark(svg, first.x - 42, first.y, "5′", "five-prime", openDef);
+  if (!frame.released) arrowHead(svg, last.x + 28, last.y, "right", COLOR.rnaPol);
+  else endMark(svg, last.x + 42, last.y, "3′", "three-prime", openDef);
+
+  if (frame.focus === "rna" || frame.focus === "release") {
+    const anchor = positions[Math.min(1, n - 1)];
+    halo(svg, anchor.x, anchor.y, 150, 64);
+    tag(
+      svg,
+      anchor.x + 78,
+      anchor.y - 40,
+      frame.released ? "released RNA" : "RNA transcript",
+      frame.released ? "mrna" : "uracil",
+      openDef
+    );
+  }
+  if (frame.focus === "direction") {
+    tag(svg, gx(Math.min(4, n - 1)), RNA_TAIL_Y - 46, "RNA grows 5′ → 3′", "rna-polymerase", openDef);
+  }
+}
+
 function drawTranscription(svg, frame, openDef) {
   if (frame.product) {
     drawTranscriptProduct(svg, openDef);
@@ -412,7 +493,7 @@ function drawTranscription(svg, frame, openDef) {
   tag(svg, 84, 289, "promoter", "promoter", openDef);
   if (frame.focus === "promoter") halo(svg, 84, 289, 140, 180);
 
-  for (let i = 0; i < CODING.length; i++) {
+  for (let i = 0; i < TX_LENGTH; i++) {
     const { codingY, templateY } = lane(i);
     const x = gx(i);
     if (i > 0) {
@@ -420,66 +501,62 @@ function drawTranscription(svg, frame, openDef) {
       segment(svg, gx(i - 1), prev.codingY - 18, x, codingY - 18, COLOR.phosphate);
       segment(svg, gx(i - 1), prev.templateY + 18, x, templateY + 18, COLOR.phosphate);
     }
-    baseBody(svg, x, codingY, CODING[i]);
-    baseBody(svg, x, templateY, TEMPLATE[i]);
+    baseBody(svg, x, codingY, dnaCoding(i));
+    baseBody(svg, x, templateY, dnaTemplate(i));
     if (!bubble || i < bubble[0] || i > bubble[1]) {
-      hbondMarks(svg, x, codingY, templateY, hBonds(CODING[i]));
+      hbondMarks(svg, x, codingY, templateY, hBonds(dnaCoding(i)));
     }
   }
 
   endMark(svg, gx(0) - 36, lane(0).codingY - 36, "5′", "five-prime", openDef);
-  endMark(svg, gx(CODING.length - 1) + 40, lane(CODING.length - 1).codingY - 36, "3′", "three-prime", openDef);
+  endMark(svg, gx(TX_LENGTH - 1) + 40, lane(TX_LENGTH - 1).codingY - 36, "3′", "three-prime", openDef);
   endMark(svg, gx(0) - 36, lane(0).templateY + 36, "3′", "three-prime", openDef);
-  endMark(svg, gx(CODING.length - 1) + 40, lane(CODING.length - 1).templateY + 36, "5′", "five-prime", openDef);
+  endMark(svg, gx(TX_LENGTH - 1) + 40, lane(TX_LENGTH - 1).templateY + 36, "5′", "five-prime", openDef);
 
   if (frame.focus === "strands") {
     tag(svg, gx(4), 118, "coding strand", "coding-strand", openDef);
     tag(svg, gx(10), 530, "template strand", "template-strand", openDef);
     halo(svg, gx(7), 330, 820, 360);
   } else {
-    tag(svg, gx(3), 112, "coding", "coding-strand", openDef);
+    tag(svg, gx(2), frame.rna > 0 ? 68 : 112, "coding", "coding-strand", openDef);
     tag(svg, gx(12), 548, "template", "template-strand", openDef);
   }
 
-  if (frame.rna > 0) {
-    const y = frame.released ? 118 : 136;
-    backbone(svg, gx(0), gx(frame.rna - 1), y, COLOR.U);
-    for (let i = 0; i < frame.rna; i++) {
-      const letter = CODING[i] === "T" ? "U" : CODING[i];
-      baseBody(svg, gx(i), y - 24, letter);
-    }
-    endMark(svg, gx(0) - 40, y - 24, "5′", "five-prime", openDef);
-    if (!frame.released) arrowHead(svg, gx(frame.rna - 1) + 26, y - 24, "right", COLOR.rnaPol);
-    else endMark(svg, gx(frame.rna - 1) + 42, y - 24, "3′", "three-prime", openDef);
-    if (frame.focus === "rna" || frame.focus === "release") {
-      halo(svg, (gx(0) + gx(Math.min(frame.rna, 3) - 1)) / 2, y - 24, 180, 70);
-      tag(svg, gx(Math.min(4, frame.rna - 1)), y + 22, frame.released ? "released RNA" : "RNA transcript", frame.released ? "mrna" : "uracil", openDef);
-    }
-  }
+  drawTranscriptRna(svg, frame, lane, openDef);
 
   if (frame.pol === "promoter") {
     enzyme(svg, 84, 168, 120, 42, COLOR.rnaPol, "RNA polymerase", "rna-polymerase", openDef);
   } else if (typeof frame.pol === "number") {
     const y = (lane(frame.pol).codingY + lane(frame.pol).templateY) / 2;
-    enzyme(svg, gx(frame.pol), y, 108, 78, COLOR.rnaPol, "RNA polymerase", "rna-polymerase", openDef);
+    // Label sits above the enzyme so it does not cover the RNA-template hybrid.
+    enzyme(svg, gx(frame.pol), y, 108, 78, COLOR.rnaPol, "RNA polymerase", "rna-polymerase", openDef, -(78 / 2 + 20));
     if (frame.focus === "bubble") halo(svg, gx(frame.pol), y, 200, 200);
     if (frame.focus === "direction") {
       tag(svg, gx(frame.pol) + 20, lane(frame.pol).templateY + 58, "reads 3′ → 5′", "template-strand", openDef);
-      tag(svg, gx(Math.max(0, frame.rna - 2)), 150, "RNA grows 5′ → 3′", "rna-polymerase", openDef);
     }
   }
 
   if (frame.focus === "match") {
-    halo(svg, gx(7), 168, SLOT * 3 + 16, 80);
-    tag(svg, gx(7), 72, "TTT on DNA, UUU on RNA", "coding-strand", openDef);
+    const rnaY = lane(7).templateY - RNA_HYBRID_GAP;
+    halo(svg, gx(7), lane(7).codingY, SLOT * 3 + 16, 70);
+    halo(svg, gx(7), rnaY, SLOT * 3 + 16, 70);
+    tag(svg, gx(7), 40, "TTT on DNA, UUU on RNA", "coding-strand", openDef);
   }
   if (frame.focus === "reclose") {
     halo(svg, gx(4), 320, SLOT * 8, 200);
     tag(svg, gx(4), 560, "DNA re-paired", "backbone", openDef);
   }
   if (frame.focus === "terminator") {
-    halo(svg, gx(14), 300, 90, 220);
-    tag(svg, gx(13), 112, "terminator", "terminator", openDef);
+    const termMid = (gx(CODING.length) + gx(TX_LENGTH - 1)) / 2;
+    halo(
+      svg,
+      termMid,
+      (lane(CODING.length).codingY + lane(CODING.length).templateY) / 2,
+      SLOT * DOWNSTREAM.length + 28,
+      300
+    );
+    tag(svg, termMid, lane(CODING.length).codingY - 48, "terminator", "terminator", openDef);
+    tag(svg, gx(13), lane(13).codingY - 48, "stop codon", "stop-codon", openDef);
   }
 
   legend(svg, ["A", "T", "G", "C", "U"], openDef);
@@ -488,12 +565,12 @@ function drawTranscription(svg, frame, openDef) {
 function drawTranscriptProduct(svg, openDef) {
   const codingY = 390;
   const templateY = 470;
-  backbone(svg, gx(0), gx(CODING.length - 1), codingY - 16, COLOR.phosphate);
-  backbone(svg, gx(0), gx(CODING.length - 1), templateY + 16, COLOR.phosphate);
-  for (let i = 0; i < CODING.length; i++) {
-    baseBody(svg, gx(i), codingY, CODING[i]);
-    baseBody(svg, gx(i), templateY, TEMPLATE[i]);
-    hbondMarks(svg, gx(i), codingY, templateY, hBonds(CODING[i]));
+  backbone(svg, gx(0), gx(TX_LENGTH - 1), codingY - 16, COLOR.phosphate);
+  backbone(svg, gx(0), gx(TX_LENGTH - 1), templateY + 16, COLOR.phosphate);
+  for (let i = 0; i < TX_LENGTH; i++) {
+    baseBody(svg, gx(i), codingY, dnaCoding(i));
+    baseBody(svg, gx(i), templateY, dnaTemplate(i));
+    hbondMarks(svg, gx(i), codingY, templateY, hBonds(dnaCoding(i)));
   }
   tag(svg, gx(7), 530, "DNA gene, unchanged", "coding-strand", openDef);
 
@@ -506,7 +583,7 @@ function drawTranscriptProduct(svg, openDef) {
   endMark(svg, gx(CODING.length - 1) + 44, y - 26, "3′", "three-prime", openDef);
   tag(svg, gx(7), y + 28, "mRNA", "mrna", openDef);
   tag(svg, gx(2), y - 62, "ribose backbone", "ribose", openDef);
-  halo(svg, gx(7), y - 10, 860, 120);
+  halo(svg, gx(7), y - 10, SLOT * CODING.length + 40, 120);
 }
 
 function codonX(index) {
@@ -633,7 +710,7 @@ function drawRibosome(svg, frame, openDef) {
     halo(svg, codonX(p), 320, 420, 300);
     tag(svg, codonX(p), 150, "translocation", "translocation", openDef);
   }
-  if (frame.focus === "exit" && frame.eTrna === false) {
+  if (frame.focus === "exit" && !frame.eTrna) {
     tag(svg, codonX(Math.max(0, p - 1)) - 20, 150, "tRNA has left", "e-site", openDef);
   }
 }
@@ -692,6 +769,8 @@ function drawChain(svg, anchorX, anchorY, chain, attached, openDef) {
 export function renderDiagram(svg, moduleId, frame, openDef) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   svg.setAttribute("aria-label", frame.title);
+  // Transcription draws the terminator past the 15-base gene, so that picture is wider.
+  svg.setAttribute("viewBox", moduleId === "transcription" ? "0 0 1220 640" : "0 0 1100 640");
   if (moduleId === "replication") drawReplication(svg, frame, openDef);
   else if (moduleId === "transcription") drawTranscription(svg, frame, openDef);
   else if (moduleId === "translation") drawTranslation(svg, frame, openDef);

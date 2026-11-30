@@ -1,7 +1,7 @@
 // Frame lists and definitions. Geometry lives in helix.js.
 // Replication, transcription, and translation all use the same 15-base gene.
 
-import { CODING, templateLeftToRight } from "./helix.js";
+import { CODING, DOWNSTREAM, templateLeftToRight } from "./helix.js";
 
 export const COLOR = {
   A: "#EF4444",
@@ -70,7 +70,7 @@ export const DEFINITIONS = {
   "rna-polymerase": "RNA polymerase builds an RNA strand from the DNA template. It moves 3′ → 5′ along the template. The RNA grows 5′ → 3′.",
   "template-strand": "The template strand is the DNA strand RNA polymerase reads, 3′ → 5′. The RNA is complementary to this strand.",
   "coding-strand": "The coding strand is not the strand being read. Its sequence matches the RNA, with T where the RNA has U.",
-  terminator: "The terminator is a sequence that tells RNA polymerase to stop and release the transcript.",
+  terminator: "A terminator is a DNA sequence past the end of the coding sequence. It tells RNA polymerase to stop and release the transcript. It is not the stop codon. TAA is copied into the mRNA as UAA, and that codon tells the ribosome to stop later.",
   mrna: "Messenger RNA carries the gene’s sequence from DNA to the ribosome. This gene’s mRNA is 5′-AUG CCA UUU GGU UAA-3′.",
   codon: "A codon is three mRNA nucleotides read as one unit. This gene’s codons are AUG, CCA, UUU, GGU, and the stop codon UAA.",
   anticodon: "The anticodon is three tRNA nucleotides that pair with a codon. The pairing is antiparallel, so the anticodon written 5′ → 3′ looks reversed under the codon.",
@@ -127,11 +127,11 @@ export const replication = [
     title: "Primers give polymerase a start",
     notice: "DNA polymerase can only add onto a 3′ end. Primase builds a short RNA primer on each template. The primers are orange because they are RNA, with U instead of T.",
     focus: "primer",
-    fork: 8,
+    fork: 9,
     helicase: true,
     primase: true,
     leading: { to: 2, primerUntil: 2, pol: false },
-    fragments: [{ five: 6, three: 5, primerLen: 2, pol: false }],
+    fragments: [{ five: 8, three: 7, primerLen: 2, pol: false }],
   },
   {
     title: "The leading strand is continuous",
@@ -140,7 +140,7 @@ export const replication = [
     fork: 9,
     helicase: true,
     leading: { to: 8, primerUntil: 2, pol: true },
-    fragments: [{ five: 6, three: 5, primerLen: 2, pol: false }],
+    fragments: [{ five: 8, three: 7, primerLen: 2, pol: false }],
   },
   {
     title: "The lagging strand grows backward",
@@ -153,12 +153,12 @@ export const replication = [
   },
   {
     title: "One Okazaki fragment",
-    notice: "This Okazaki fragment started at its RNA primer, nearer the fork, and grew left until it was stopped by the fragment behind it.",
+    notice: "This Okazaki fragment started at its RNA primer, nearer the fork, and grows left until it reaches the previous fragment.",
     focus: "okazaki",
     fork: 12,
     helicase: true,
     leading: { to: 11, primerUntil: 2, pol: true },
-    fragments: [{ five: 9, three: 3, primerLen: 2, pol: false }],
+    fragments: [{ five: 8, three: 3, primerLen: 2, pol: false }],
   },
   {
     title: "A second Okazaki fragment",
@@ -236,7 +236,7 @@ export const transcription = [
   },
   {
     title: "Elongation",
-    notice: "The polymerase moves 3′ → 5′ along the template, which is left to right here. The RNA grows the other way on the page of directions: 5′ → 3′.",
+    notice: "The polymerase moves 3′ → 5′ along the template, left to right here. The RNA grows in the same direction, adding to its 3′ end, so it is built 5′ → 3′, antiparallel to the template.",
     focus: "direction",
     pol: 6,
     bubble: [5, 7],
@@ -247,7 +247,7 @@ export const transcription = [
     notice: "Look at TTT on the coding strand and UUU on the RNA. The coding strand was not read. It matches the message, with T where RNA has U.",
     focus: "match",
     pol: 8,
-    bubble: [7, 9],
+    bubble: [6, 8],
     rna: 9,
   },
   {
@@ -260,10 +260,10 @@ export const transcription = [
   },
   {
     title: "The terminator",
-    notice: "A terminator sequence tells the polymerase to stop. Transcription of this gene ends at the stop signal, not at the end of the chromosome.",
+    notice: "A terminator sequence, past the end of the coding sequence, tells RNA polymerase to stop. It is not the same as the stop codon. TAA is copied into the mRNA as UAA, and it tells the ribosome to stop later.",
     focus: "terminator",
-    pol: 14,
-    bubble: [12, 14],
+    pol: 16,
+    bubble: [12, 17],
     rna: 15,
   },
   {
@@ -496,24 +496,36 @@ export function audit() {
     }
   }
 
+  // A primer's 5' end stays put. Only the 3' end grows, toward the previous fragment.
+  let seenFive = [];
+  let seenThree = [];
+  for (const frame of replication) {
+    (frame.fragments || []).forEach((frag, index) => {
+      if (seenFive[index] == null) {
+        seenFive[index] = frag.five;
+        seenThree[index] = frag.three;
+        return;
+      }
+      if (frag.five !== seenFive[index]) errors.push("fragment 5' moved " + frame.title);
+      if (frag.three > seenThree[index]) errors.push("fragment 3' end retreated " + frame.title);
+      seenThree[index] = frag.three;
+    });
+  }
+
+  const dnaLength = CODING.length + DOWNSTREAM.length;
   for (const frame of transcription) {
     if (!frame.title || !frame.notice) errors.push("transcription frame text");
     if (frame.rna < 0 || frame.rna > CODING.length) errors.push("rna length " + frame.title);
-    if (typeof frame.pol === "number" && (frame.pol < 0 || frame.pol >= CODING.length)) {
+    if (typeof frame.pol === "number" && (frame.pol < 0 || frame.pol >= dnaLength)) {
       errors.push("pol index " + frame.title);
     }
     if (frame.bubble) {
       const [a, b] = frame.bubble;
-      if (a < 0 || b >= CODING.length || a > b) errors.push("bubble " + frame.title);
+      if (a < 0 || b >= dnaLength || a > b) errors.push("bubble " + frame.title);
     }
-    if (frame.rna > 0 && frame.bubble && frame.rna - 1 < frame.bubble[0] - 1 && !frame.released) {
-      // RNA already made can extend behind the bubble. Only flag a bubble that has run past the RNA.
-      if (frame.bubble[1] > frame.rna && frame.rna !== 0) {
-        // The bubble can sit on the next unpaired bases at initiation (rna 0). After that, the
-        // polymerase should not be downstream of the RNA it has made.
-      }
-    }
-    if (typeof frame.pol === "number" && frame.rna > 0 && frame.pol > frame.rna) {
+    // The terminator sits downstream of the coding sequence, so the polymerase may
+    // stand on it after the coding sequence has already been copied.
+    if (frame.focus !== "terminator" && typeof frame.pol === "number" && frame.rna > 0 && frame.pol > frame.rna) {
       errors.push("polymerase ahead of its RNA " + frame.title);
     }
   }
