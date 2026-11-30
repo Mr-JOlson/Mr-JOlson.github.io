@@ -262,7 +262,7 @@ export const transcription = [
     title: "The terminator",
     notice: "A terminator sequence, past the end of the coding sequence, tells RNA polymerase to stop. It is not the same as the stop codon. The polymerase copies it too, so the mRNA is 5′-AUG CCA UUU GGU UAA GCG-3′. UAA tells the ribosome to stop later. The ribosome ignores everything after UAA.",
     focus: "terminator",
-    pol: 16,
+    pol: 17,
     bubble: [12, 17],
     rna: 18,
   },

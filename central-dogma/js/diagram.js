@@ -77,7 +77,7 @@ function halo(parent, x, y, w, h) {
 }
 
 function baseBody(parent, x, y, letter, opts = {}) {
-  const fill = COLOR[letter] || COLOR.phosphate;
+  const fill = opts.fill || COLOR[letter] || COLOR.phosphate;
   const width = opts.w || 40;
   const height = opts.h || 28;
   add(parent, "rect", {
@@ -87,7 +87,7 @@ function baseBody(parent, x, y, letter, opts = {}) {
     height,
     rx: 6,
     fill,
-    stroke: "#111827",
+    stroke: opts.stroke || "#111827",
     "stroke-width": 1,
   });
   const text = add(parent, "text", {
@@ -95,7 +95,7 @@ function baseBody(parent, x, y, letter, opts = {}) {
     y: y + 1,
     "text-anchor": "middle",
     "dominant-baseline": "middle",
-    fill: "#000",
+    fill: opts.ink || "#000",
     stroke: "#fff",
     "stroke-width": 3.5,
     "paint-order": "stroke",
@@ -348,7 +348,8 @@ function drawNewStrand(svg, frame, lanesFor, opennessAt, openDef) {
     endMark(svg, gx(frag.five), yLag - 6, "5′", "five-prime", openDef);
     arrowHead(svg, gx(frag.three) - 24, yLag + 26, "left", COLOR.dnaPol);
     if (frag.pol) {
-      enzyme(svg, gx(frag.three), yLag + 78, 92, 36, COLOR.dnaPol, "DNA polymerase", "dna-polymerase", openDef);
+      // Below the parent backbone. yLag + 78 put the box on that line.
+      enzyme(svg, gx(frag.three), yLag + 112, 92, 36, COLOR.dnaPol, "DNA polymerase", "dna-polymerase", openDef);
     }
   }
 
@@ -489,12 +490,13 @@ function drawTranscription(svg, frame, openDef) {
   const openAt = (i) => (bubble && i >= bubble[0] && i <= bubble[1] ? 1 : 0);
   const lane = transcriptionLanes(openAt);
 
+  // Short of the coding strand's 5′ tag. A wider box ran into that tag.
   add(svg, "rect", {
-    x: 28, y: 214, width: 112, height: 150, rx: 12,
+    x: 8, y: 214, width: 92, height: 150, rx: 12,
     fill: "#fff", stroke: "#000", "stroke-width": 1.5,
   });
-  tag(svg, 84, 289, "promoter", "promoter", openDef);
-  if (frame.focus === "promoter") halo(svg, 84, 289, 140, 180);
+  tag(svg, 54, 289, "promoter", "promoter", openDef);
+  if (frame.focus === "promoter") halo(svg, 54, 289, 108, 170);
 
   for (let i = 0; i < TX_LENGTH; i++) {
     const { codingY, templateY } = lane(i);
@@ -511,7 +513,7 @@ function drawTranscription(svg, frame, openDef) {
     }
   }
 
-  endMark(svg, gx(0) - 36, lane(0).codingY - 36, "5′", "five-prime", openDef);
+  endMark(svg, gx(0) - 28, lane(0).codingY - 36, "5′", "five-prime", openDef);
   endMark(svg, gx(TX_LENGTH - 1) + 40, lane(TX_LENGTH - 1).codingY - 36, "3′", "three-prime", openDef);
   endMark(svg, gx(0) - 36, lane(0).templateY + 36, "3′", "three-prime", openDef);
   endMark(svg, gx(TX_LENGTH - 1) + 40, lane(TX_LENGTH - 1).templateY + 36, "5′", "five-prime", openDef);
@@ -528,7 +530,7 @@ function drawTranscription(svg, frame, openDef) {
   drawTranscriptRna(svg, frame, lane, openDef);
 
   if (frame.pol === "promoter") {
-    enzyme(svg, 84, 168, 120, 42, COLOR.rnaPol, "RNA polymerase", "rna-polymerase", openDef);
+    enzyme(svg, 78, 168, 100, 42, COLOR.rnaPol, "RNA polymerase", "rna-polymerase", openDef, -(42 / 2 + 16));
   } else if (typeof frame.pol === "number") {
     const y = (lane(frame.pol).codingY + lane(frame.pol).templateY) / 2;
     // Label sits above the enzyme so it does not cover the RNA-template hybrid.
@@ -585,10 +587,11 @@ function drawTranscriptProduct(svg, openDef) {
   }
   endMark(svg, gx(0) - 44, y - 26, "5′", "five-prime", openDef);
   endMark(svg, gx(mrnaEnd) + 44, y - 26, "3′", "three-prime", openDef);
-  tag(svg, gx(7), y + 28, "mRNA", "mrna", openDef);
-  tag(svg, gx(2), y - 62, "ribose backbone", "ribose", openDef);
-  tag(svg, (gx(CODING.length) + gx(mrnaEnd)) / 2, y - 68, "ignored after UAA", "stop-codon", openDef);
-  halo(svg, (gx(0) + gx(mrnaEnd)) / 2, y - 10, SLOT * TX_LENGTH + 40, 120);
+  tag(svg, gx(7), y + 56, "mRNA", "mrna", openDef);
+  tag(svg, gx(2), y - 90, "ribose backbone", "ribose", openDef);
+  tag(svg, (gx(CODING.length) + gx(mrnaEnd)) / 2, y - 90, "ignored after UAA", "stop-codon", openDef);
+  // Around the strand and its end marks, outside the three labels.
+  halo(svg, 644, 152, 1112, 88);
 }
 
 function codonX(index) {
@@ -596,10 +599,17 @@ function codonX(index) {
 }
 
 function drawTranslation(svg, frame, openDef) {
-  // mRNA
-  backbone(svg, 70, 1040, 470, COLOR.U);
+  // The same transcript as transcription, including the terminator tail.
+  // Those three bases are grey because the ribosome does not read them.
+  const uaaRight = codonX(CODONS.length - 1) + 36;
+  const tailPitch = 20;
+  const tailLetters = [...DOWNSTREAM].map((base) => (base === "T" ? "U" : base));
+  const tailX0 = uaaRight + 44;
+  const tailEnd = tailX0 + (tailLetters.length - 1) * tailPitch;
+  backbone(svg, 70, uaaRight, 470, COLOR.U);
+  backbone(svg, uaaRight, tailEnd, 470, "#D1D5DB");
   endMark(svg, 48, 470, "5′", "five-prime", openDef);
-  endMark(svg, 1062, 470, "3′", "three-prime", openDef);
+  endMark(svg, tailEnd + 40, 470, "3′", "three-prime", openDef);
   CODONS.forEach((codon, index) => {
     const x = codonX(index);
     codon.codon.split("").forEach((letter, k) => {
@@ -612,6 +622,16 @@ function drawTranslation(svg, frame, openDef) {
     }
     tag(svg, x, 488, caption, index === 0 ? "start-codon" : def, openDef);
   });
+  tailLetters.forEach((letter, k) => {
+    baseBody(svg, tailX0 + k * tailPitch, 448, letter, {
+      w: 20,
+      h: 22,
+      fill: "#E5E7EB",
+      ink: "#6B7280",
+      stroke: "#9CA3AF",
+    });
+  });
+  tag(svg, (tailX0 + tailEnd) / 2, 508, "not read", "mrna", openDef);
   tag(svg, 78, 400, "mRNA", "mrna", openDef);
 
   if (frame.subunit === "small" || frame.subunit === "both" || frame.subunit === "apart") {
@@ -651,7 +671,7 @@ function drawTranslation(svg, frame, openDef) {
 function drawRibosome(svg, frame, openDef) {
   const p = frame.pIndex ?? 0;
   const left = codonX(Math.max(0, p - (frame.eTrna ? 1 : 0))) - 80;
-  const right = codonX(p + 1) + 90;
+  const right = codonX(p + 1) + 62;
   add(svg, "rect", {
     x: left,
     y: 168,
@@ -670,7 +690,8 @@ function drawRibosome(svg, frame, openDef) {
   ].filter(Boolean);
   for (const site of sites) {
     if (site.index < 0 || site.index >= CODONS.length) continue;
-    tag(svg, codonX(site.index), 178, site.id + " site", site.def, openDef);
+    // Above the ribosome, clear of the chain label that sits over the tRNA.
+    tag(svg, codonX(site.index), 146, site.id + " site", site.def, openDef);
   }
   if (frame.focus === "sites") halo(svg, (left + right) / 2, 300, right - left + 20, 300);
 
@@ -703,20 +724,20 @@ function drawRibosome(svg, frame, openDef) {
 
   if (frame.factor) {
     enzyme(svg, codonX(p + 1), 300, 86, 70, "#fff", "release factor", "release-factor", openDef);
-    if (frame.focus === "stop") halo(svg, codonX(p + 1), 360, 140, 200);
+    if (frame.focus === "stop") halo(svg, codonX(p + 1), 360, 110, 200);
   }
 
   if (frame.focus === "bond") {
     const x = frame.chainOn === "A" ? codonX(p + 1) : codonX(p);
     halo(svg, x - 40, 220, 220, 80);
-    tag(svg, x - 40, 150, "peptide bond", "peptide-bond", openDef);
+    tag(svg, x - 40, 104, "peptide bond", "peptide-bond", openDef);
   }
   if (frame.focus === "move") {
     halo(svg, codonX(p), 320, 420, 300);
-    tag(svg, codonX(p), 150, "translocation", "translocation", openDef);
+    tag(svg, codonX(p), 104, "translocation", "translocation", openDef);
   }
   if (frame.focus === "exit" && !frame.eTrna) {
-    tag(svg, codonX(Math.max(0, p - 1)) - 20, 150, "tRNA has left", "e-site", openDef);
+    tag(svg, codonX(Math.max(0, p - 1)) - 20, 104, "tRNA has left", "e-site", openDef);
   }
 }
 
