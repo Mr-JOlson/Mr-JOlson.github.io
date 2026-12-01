@@ -1,7 +1,6 @@
 import { geometryReport } from "./helix.js";
 import { DEFINITIONS, MODULES, audit } from "./content.js";
 import { renderDiagram } from "./diagram.js";
-import { mountDna } from "./dna3d.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -292,9 +291,10 @@ async function selfTest() {
   document.title = ok ? "selftest pass" : "selftest fail";
 }
 
-function boot() {
+async function boot() {
   bind();
   try {
+    const { mountDna } = await import("./dna3d.js");
     dna = mountDna(view3d, openDef);
   } catch (error) {
     dna = null;
